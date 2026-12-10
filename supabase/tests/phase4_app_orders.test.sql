@@ -1,5 +1,5 @@
 begin;
-select plan(37);
+select plan(41);
 insert into public.app_users(id,phone,full_name,is_active)
 values ('10000000-0000-4000-8000-000000000001','+601100000001','Local Test User',true)
 on conflict (id) do nothing;
@@ -41,6 +41,10 @@ select has_column('public','app_orders','idempotency_key','phase4 idempotency ke
 select has_column('public','app_orders','idempotency_request_hash','phase4 request hash is additive');
 select has_column('public','app_orders','discount_code','phase4 discount code is additive');
 select has_column('public','app_orders','shipping_method_code','phase4 shipping method is additive');
+select ok((select relrowsecurity from pg_class where oid='public.app_discounts'::regclass),'discount configuration table has RLS enabled');
+select ok((select relrowsecurity from pg_class where oid='public.app_shipping_methods'::regclass),'shipping configuration table has RLS enabled');
+select ok(not has_table_privilege('anon','public.app_discounts','SELECT'),'anon cannot read discount rules directly');
+select ok(not has_table_privilege('authenticated','public.app_shipping_methods','SELECT'),'authenticated cannot read shipping fees directly');
 
 create temp table phase4_checkout_result(label text,result jsonb);
 insert into phase4_checkout_result(label,result)
