@@ -1,0 +1,70 @@
+name: Phase 4 app-orders local validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/phase4-app-orders-local.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase4-local-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  local-validation:
+    name: Supabase Local Stack + Deno
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Verify required implementation files
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            supabase/config.toml
+            supabase/migrations/202612100001_phase4_app_orders.sql
+            supabase/functions/app-orders/index.ts
+            supabase/functions/app-orders/domain.ts
+            supabase/functions/tests/app-orders-domain-test.ts
+            supabase/tests/phase4_app_orders.test.sql
+          )
+          for file in "${required[@]}"; do
+            test -s "$file" || { echo "::error::Missing required file: $file"; exit 1; }
+          done
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Run Deno domain tests
+        run: deno test --allow-env supabase/functions/tests/app-orders-domain-test.ts
+
+      - name: Start Supabase Local Stack
+        run: supabase start
+
+      - name: Apply local migrations
+        run: supabase db reset --local
+
+      - name: Run database contract tests
+        run: supabase test db --local
+
+      - name: Validate Edge Function type checking
+        run: deno check supabase/functions/app-orders/index.ts
+
+      - name: Stop Supabase Local Stack
+        if: always()
+        run: supabase stop --no-backup
