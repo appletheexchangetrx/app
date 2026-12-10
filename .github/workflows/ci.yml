@@ -28,5 +28,11 @@ jobs:
           node-version: 22
       - name: Install locked dependencies
         run: npm ci --no-audit --no-fund
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Test app-orders validation
+        run: deno test --allow-net supabase/functions/app-orders/validation_test.ts
       - name: Verify configuration, Firebase prohibition, types and build
         run: npm run verify
