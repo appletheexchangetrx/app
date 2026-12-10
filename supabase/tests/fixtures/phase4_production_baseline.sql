@@ -51,6 +51,7 @@ create table public.app_products (
  color text,
  size text,
  price numeric,
+ currency varchar(3),
  sale_price numeric,
  image_link text not null default '',
  additional_image_link jsonb,
