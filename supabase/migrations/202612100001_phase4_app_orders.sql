@@ -44,6 +44,13 @@ create table if not exists public.app_shipping_methods (
   created_at timestamptz not null default now()
 );
 
+-- These configuration tables are backend-only. The Edge Function uses service_role;
+-- browser clients must not read or mutate discount rules or shipping fees directly.
+alter table public.app_discounts enable row level security;
+alter table public.app_shipping_methods enable row level security;
+revoke all on table public.app_discounts, public.app_shipping_methods from public, anon, authenticated;
+grant all on table public.app_discounts, public.app_shipping_methods to service_role;
+
 create or replace function public.app_create_order_phase4(
  p_user_id uuid,p_items jsonb,p_shipping_address jsonb,p_payment_method text,
  p_shipping_method text,p_discount_code text,p_notes text,p_idempotency_key text,
