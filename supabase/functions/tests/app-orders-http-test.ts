@@ -71,6 +71,7 @@ Deno.test("app-orders HTTP: Custom Session, ownership, replay and concurrent cou
     if (couponError) throw couponError;
 
     assertEquals((await call("not-a-valid-session")).status, 401, "malformed token must be unauthorized");
+    assertEquals((await call(randomToken())).status, 401, "unknown but well-formed token must be unauthorized");
     assertEquals((await call(expiredToken)).status, 401, "expired session must be unauthorized");
     assertEquals((await call(revokedToken)).status, 401, "revoked session must be unauthorized");
     const badJson = await fetch(functionUrl, {
