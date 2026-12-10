@@ -3,7 +3,7 @@ import { canonicalRequest, normalizeItems, sha256Hex } from "./domain.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type, idempotency-key",
+  "Access-Control-Allow-Headers": "authorization, apikey, x-client-info, content-type, idempotency-key",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Content-Type": "application/json",
 };
@@ -15,7 +15,11 @@ Deno.serve(async (req: Request) => {
   if (!["GET", "POST"].includes(req.method)) return respond({ error: "method_not_allowed" }, 405);
 
   const url = Deno.env.get("SUPABASE_URL");
-  const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY");
+  let key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? Deno.env.get("SUPABASE_SECRET_KEY");
+  if (!key) {
+    const rawKeys = Deno.env.get("SUPABASE_SECRET_KEYS");
+    if (rawKeys) { try { key = JSON.parse(rawKeys).default; } catch { /* invalid optional fallback */ } }
+  }
   if (!url || !key) return respond({ error: "server_configuration_error" }, 500);
   const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -47,7 +51,7 @@ Deno.serve(async (req: Request) => {
     const request = {
       items,
       shipping_address: body.shipping_address ?? {},
-      payment_method: String(body.payment_method ?? "").trim(),
+      payment_method: String(body.payment_method ?? (body.payment && typeof body.payment === "object" ? (body.payment as Record<string, unknown>).method : "") ?? "").trim(),
       shipping_method: String(body.shipping_method ?? "").trim(),
       discount_code: String(body.discount_code ?? "").trim(),
       notes: typeof body.notes === "string" ? body.notes.slice(0, 2000) : null,
