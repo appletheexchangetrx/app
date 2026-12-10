@@ -26,9 +26,9 @@ select ok((select prosecdef from pg_proc where oid='public.app_create_order_phas
 select ok(has_function_privilege('service_role','public.app_create_order_phase4(uuid,jsonb,jsonb,text,text,text,text,text,text)','EXECUTE'),'service role can execute checkout RPC');
 select ok(not has_function_privilege('anon','public.app_create_order_phase4(uuid,jsonb,jsonb,text,text,text,text,text,text)','EXECUTE'),'anonymous cannot execute checkout RPC');
 
-create temp table phase4_checkout_result(result jsonb);
-insert into phase4_checkout_result
-select public.app_create_order_phase4(
+create temp table phase4_checkout_result(label text, result jsonb);
+insert into phase4_checkout_result(label,result)
+select 'regular', public.app_create_order_phase4(
  '10000000-0000-4000-8000-000000000001',
  '[{"product_id":910001,"quantity":1}]'::jsonb,'{}'::jsonb,
  'bank_transfer','local-flat','LOCAL10',null,'local-idempotency-001','hash-regular-001'
@@ -55,13 +55,13 @@ select throws_ok($$select public.app_create_order_phase4(
 update public.app_products set sale_price=80.00,
  sale_price_effective_date=(now()-interval '1 day')::text || '/' || (now()+interval '1 day')::text
  where id=910001;
-insert into phase4_checkout_result
-select public.app_create_order_phase4(
+insert into phase4_checkout_result(label,result)
+select 'sale', public.app_create_order_phase4(
  '10000000-0000-4000-8000-000000000001',
  '[{"product_id":910001,"quantity":1}]'::jsonb,'{}'::jsonb,
  'bank_transfer','local-flat','LOCALFIX',null,'local-idempotency-002','hash-sale-002'
 );
-select is((select (result->'order'->>'subtotal')::numeric from phase4_checkout_result order by (result->'order'->>'created_at') desc limit 1),80.00::numeric,'sale price applies inside valid period');
+select is((select (result->'order'->>'subtotal')::numeric from phase4_checkout_result where label='sale'),80.00::numeric,'sale price applies inside valid period');
 select is((select (result->'order'->>'discount')::numeric from phase4_checkout_result order by (result->'order'->>'created_at') desc limit 1),5.00::numeric,'fixed discount is calculated');
 select is((select usage_count from public.app_discounts where code='LOCALFIX'),1,'fixed coupon usage is counted');
 
