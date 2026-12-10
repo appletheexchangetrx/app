@@ -72,16 +72,6 @@ export function moneyString(cents: number): string {
   return (cents / 100).toFixed(2);
 }
 
-export function validateIdempotencyKey(value: unknown): string {
-  if (
-    typeof value !== "string" ||
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
-  ) {
-    throw new OrderInputError("idempotency_key must be a UUID");
-  }
-  return value.toLowerCase();
-}
-
 export function validateShippingAddress(value: unknown): ShippingAddress {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     throw new OrderInputError("shipping_address is required");
@@ -155,7 +145,10 @@ export function validateOrderItems(
       throw new OrderInputError("Each item must be an object");
     }
     const input = raw as Record<string, unknown>;
-    const idValue = input.product_id ?? input.productId;
+    const nestedProduct = input.product && typeof input.product === "object"
+      ? input.product as Record<string, unknown>
+      : null;
+    const idValue = input.product_id ?? input.productId ?? input.id ?? nestedProduct?.id;
     const productId = typeof idValue === "number" && Number.isSafeInteger(idValue)
       ? String(idValue)
       : typeof idValue === "string" && /^\d+$/.test(idValue.trim())
