@@ -800,7 +800,7 @@ Ketentuan:
 | \`/product/:id\` | ProductPage | StandaloneLayout |
 | \`/cart\` | CartPage | StandaloneLayout |
 | \`/checkout\` | CheckoutPage | StandaloneLayout |
-| \`/livechat\` | LivechatPage | MainLayout |
+| \`/livechat\` | LivechatPage | StandaloneLayout |
 | \`/search\` | SearchPage | StandaloneLayout |
 | \`/orders\` | OrderPage | StandaloneLayout |
 | \`/orders/:id\` | OrderDetailPage | StandaloneLayout |
@@ -877,7 +877,11 @@ Jangan mengasumsikan metode pembayaran, shipping fee, atau field alamat yang bel
 
 ### LivechatPage
 
-- \`app-livechat\`.
+- Menggunakan `StandaloneLayout` dan tidak menampilkan `BottomNav`.
+- Menggunakan `HeaderStandalone`.
+- Content tetap `flex-1` dan scrollable.
+- `BottomAction` bersifat non-fixed.
+- `app-livechat`.
 - Realtime jika tersedia.
 - Message sending/receiving.
 - Connection status.
