@@ -95,6 +95,16 @@ Deno.test("app-orders HTTP: Custom Session, ownership, replay and concurrent cou
     if (readAError) throw readAError;
     assertEquals(orderA.user_id, userA, "POST owner must come from Custom Session, not body user_id");
 
+    const userARead = await call(tokenA);
+    assertEquals(userARead.status, 200);
+    const userAPayload = await userARead.json();
+    assert(userAPayload.data.some((order: { id: string }) => order.id === orderA.id),
+      "account A must be able to read its own order");
+    const { count: idempotentOrderCount, error: countError } = await db.from("app_orders")
+      .select("id", { count: "exact", head: true }).eq("user_id", userA).eq("idempotency_key", replayKey);
+    if (countError) throw countError;
+    assertEquals(idempotentOrderCount, 1, "concurrent identical requests persist exactly one order");
+
     const userBRead = await call(tokenB);
     assertEquals(userBRead.status, 200);
     const userBPayload = await userBRead.json();
