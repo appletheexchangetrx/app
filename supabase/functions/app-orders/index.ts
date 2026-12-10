@@ -32,7 +32,8 @@ Deno.serve(async (req: Request) => {
       .select("id,user_id,expires_at,revoked_at,app_users!inner(id,phone,is_active)")
       .eq("token_hash", tokenHash).is("revoked_at", null).gt("expires_at", new Date().toISOString())
       .maybeSingle();
-    const user = session?.app_users as { id: string; phone: string; is_active: boolean } | null;
+    const relatedUsers = session?.app_users;
+    const user = (Array.isArray(relatedUsers) ? relatedUsers[0] : relatedUsers) as { id: string; phone: string; is_active: boolean } | null;
     if (sessionError || !session || !user?.is_active) return respond({ error: "unauthorized" }, 401);
     await db.from("app_sessions").update({ last_used_at: new Date().toISOString() }).eq("id", session.id);
 
