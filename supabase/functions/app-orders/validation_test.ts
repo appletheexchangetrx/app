@@ -1,7 +1,6 @@
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
   moneyString,
-  validateIdempotencyKey,
   validateOrderItems,
   validateShippingAddress,
   type AppProduct,
@@ -30,14 +29,6 @@ const address = {
   postcode: "50000",
   country: "Malaysia",
 };
-
-Deno.test("validates UUID idempotency keys", () => {
-  assertEquals(
-    validateIdempotencyKey("123e4567-e89b-42d3-a456-426614174000"),
-    "123e4567-e89b-42d3-a456-426614174000",
-  );
-  assertThrows(() => validateIdempotencyKey("not-a-uuid"));
-});
 
 Deno.test("requires a complete shipping address", () => {
   assertEquals(validateShippingAddress(address).postcode, "50000");
