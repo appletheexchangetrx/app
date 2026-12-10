@@ -25,8 +25,8 @@ Deno.serve(async (req: Request) => {
 
   try {
     const authorization = req.headers.get("authorization") ?? "";
-    const token = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
-    if (!token || token.length > 4096) return respond({ error: "unauthorized" }, 401);
+    const token = authorization.match(/^Bearer ([A-Za-z0-9_-]{40,100})$/)?.[1];
+    if (!token) return respond({ error: "unauthorized" }, 401);
     const tokenHash = await sha256Hex(token);
     const { data: session, error: sessionError } = await db.from("app_sessions")
       .select("id,user_id,expires_at,revoked_at,app_users!inner(id,phone,is_active)")
