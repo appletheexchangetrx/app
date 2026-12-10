@@ -6,7 +6,7 @@ const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
 const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const anonKey = Deno.env.get("SUPABASE_ANON_KEY")!;
 const functionUrl = Deno.env.get("APP_ORDERS_FUNCTION_URL") ??
-  `\${supabaseUrl}/functions/v1/app-orders`;
+  `${supabaseUrl}/functions/v1/app-orders`;
 if (!supabaseUrl || !serviceKey || !anonKey) throw new Error("Local Supabase test environment is incomplete");
 const db = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -14,7 +14,7 @@ function randomToken(): string {
   return [...crypto.getRandomValues(new Uint8Array(48))].map((v) => v.toString(16).padStart(2, "0")).join("");
 }
 function randomPhone(): string {
-  return `+601\${crypto.randomUUID().replaceAll("-", "").slice(0, 9)}`;
+  return `+601${crypto.randomUUID().replaceAll("-", "").slice(0, 9)}`;
 }
 async function insertSession(userId: string, token: string, expiresAt: string, revokedAt: string | null = null) {
   const { data, error } = await db.from("app_sessions").insert({
@@ -24,7 +24,7 @@ async function insertSession(userId: string, token: string, expiresAt: string, r
   return data.id as string;
 }
 function call(token: string, method = "GET", body?: unknown, key?: string) {
-  const headers = new Headers({ apikey: anonKey, authorization: `Bearer \${token}`, "content-type": "application/json" });
+  const headers = new Headers({ apikey: anonKey, authorization: `Bearer ${token}`, "content-type": "application/json" });
   if (key) headers.set("idempotency-key", key);
   return fetch(functionUrl, { method, headers, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
 }
@@ -41,8 +41,8 @@ Deno.test("app-orders HTTP: Custom Session, ownership, replay and concurrent cou
   const userA = crypto.randomUUID(), userB = crypto.randomUUID();
   const tokenA = randomToken(), tokenB = randomToken(), expiredToken = randomToken(), revokedToken = randomToken();
   const sessions: string[] = [];
-  const shippingCode = `it-flat-\${crypto.randomUUID().slice(0, 8)}`;
-  const couponCode = `ITLAST\${crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase()}`;
+  const shippingCode = `it-flat-${crypto.randomUUID().slice(0, 8)}`;
+  const couponCode = `ITLAST${crypto.randomUUID().replaceAll("-", "").slice(0, 8).toUpperCase()}`;
   try {
     const { error: userError } = await db.from("app_users").insert([
       { id: userA, phone: randomPhone(), full_name: "HTTP Integration A", is_active: true },
@@ -75,12 +75,12 @@ Deno.test("app-orders HTTP: Custom Session, ownership, replay and concurrent cou
     assertEquals((await call(revokedToken)).status, 401, "revoked session must be unauthorized");
     const badJson = await fetch(functionUrl, {
       method: "POST",
-      headers: { apikey: anonKey, authorization: `Bearer \${tokenA}`, "content-type": "application/json" },
+      headers: { apikey: anonKey, authorization: `Bearer ${tokenA}`, "content-type": "application/json" },
       body: "{",
     });
     assertEquals(badJson.status, 400, "malformed JSON must return HTTP 400");
 
-    const replayKey = `http-replay-\${crypto.randomUUID()}`;
+    const replayKey = `http-replay-${crypto.randomUUID()}`;
     const identical = checkoutBody(shippingCode, undefined, userB);
     const replayResponses = await Promise.all([
       call(tokenA, "POST", identical, replayKey), call(tokenA, "POST", identical, replayKey),
@@ -101,14 +101,14 @@ Deno.test("app-orders HTTP: Custom Session, ownership, replay and concurrent cou
     assert(!userBPayload.data.some((order: { id: string }) => order.id === orderA.id),
       "account B must not read account A orders");
 
-    const userBPost = await call(tokenB, "POST", checkoutBody(shippingCode, undefined, userA), `http-user-b-\${crypto.randomUUID()}`);
+    const userBPost = await call(tokenB, "POST", checkoutBody(shippingCode, undefined, userA), `http-user-b-${crypto.randomUUID()}`);
     assertEquals(userBPost.status, 201);
     const userBOrder = await userBPost.json();
     assertEquals(userBOrder.data.user_id, userB, "account B order must remain owned by account B");
 
     const couponResponses = await Promise.all([
-      call(tokenA, "POST", checkoutBody(shippingCode, couponCode), `http-coupon-a-\${crypto.randomUUID()}`),
-      call(tokenA, "POST", checkoutBody(shippingCode, couponCode), `http-coupon-b-\${crypto.randomUUID()}`),
+      call(tokenA, "POST", checkoutBody(shippingCode, couponCode), `http-coupon-a-${crypto.randomUUID()}`),
+      call(tokenA, "POST", checkoutBody(shippingCode, couponCode), `http-coupon-b-${crypto.randomUUID()}`),
     ]);
     assertEquals(couponResponses.filter((r) => r.status === 201).length, 1,
       "only one concurrent checkout may consume the last coupon use");
