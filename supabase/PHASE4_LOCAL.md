@@ -15,14 +15,18 @@ This branch contains a reconstructed Phase 4 implementation for review and local
 
 ## Local validation
 
-Requirements: Docker, Supabase CLI, Deno.
+Requirements: Docker, Supabase CLI, Deno. CI injects `supabase/tests/fixtures/phase4_production_baseline.sql` as a temporary local migration before reset; it is never deployed.
 
 ```sh
 supabase start
+cp supabase/tests/fixtures/phase4_production_baseline.sql supabase/migrations/202612090001_local_baseline.sql
 supabase db reset --local
 supabase test db --local
 deno test --allow-env supabase/functions/tests/app-orders-domain-test.ts
 deno check supabase/functions/app-orders/index.ts
+# Serve app-orders in a separate terminal, then run the HTTP suite:
+supabase functions serve app-orders --no-verify-jwt --env-file supabase/.env.test
+deno test --allow-env --allow-net supabase/functions/tests/app-orders-http-test.ts
 supabase stop --no-backup
 ```
 
@@ -59,4 +63,4 @@ Do not send or trust client-supplied prices, subtotal, discount, shipping fee, t
 
 
 ## Revision status
-See [PR #6 P1/P2 revision package](../docs/reviews/PR-6-P1-P2-REVISION-PACKAGE.md). Production-schema parity, HTTP integration and concurrency tests remain merge blockers.
+See [PR #6 P1/P2 revision package](../docs/reviews/PR-6-P1-P2-REVISION-PACKAGE.md). Production baseline parity is represented by a test-only fixture; HTTP integration and concurrency suites are added and remain unverified until CI passes.

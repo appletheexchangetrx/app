@@ -1,5 +1,5 @@
 begin;
-select plan(27);
+select plan(37);
 insert into public.app_users(id,phone,full_name,is_active)
 values ('10000000-0000-4000-8000-000000000001','+601100000001','Local Test User',true)
 on conflict (id) do nothing;
@@ -30,6 +30,17 @@ select ok(to_regprocedure('public.app_create_order_phase4(uuid,jsonb,jsonb,text,
 select ok((select prosecdef from pg_proc where oid='public.app_create_order_phase4(uuid,jsonb,jsonb,text,text,text,text,text,text,uuid)'::regprocedure),'checkout RPC is security definer');
 select ok(has_function_privilege('service_role','public.app_create_order_phase4(uuid,jsonb,jsonb,text,text,text,text,text,text,uuid)','EXECUTE'),'service role can execute checkout RPC');
 select ok(not has_function_privilege('anon','public.app_create_order_phase4(uuid,jsonb,jsonb,text,text,text,text,text,text,uuid)','EXECUTE'),'anonymous cannot execute checkout RPC');
+
+select has_table('public','app_users','existing app_users baseline table is present');
+select has_table('public','app_sessions','existing app_sessions baseline table is present');
+select col_type_is('public','app_products','id','bigint','existing app_products id remains bigint');
+select col_type_is('public','app_orders','id','uuid','existing app_orders id remains uuid');
+select has_column('public','app_users','role','existing app_users role column is preserved');
+select has_column('public','app_sessions','last_used_at','existing app_sessions last_used_at column is preserved');
+select has_column('public','app_orders','idempotency_key','phase4 idempotency key is additive');
+select has_column('public','app_orders','idempotency_request_hash','phase4 request hash is additive');
+select has_column('public','app_orders','discount_code','phase4 discount code is additive');
+select has_column('public','app_orders','shipping_method_code','phase4 shipping method is additive');
 
 create temp table phase4_checkout_result(label text,result jsonb);
 insert into phase4_checkout_result(label,result)

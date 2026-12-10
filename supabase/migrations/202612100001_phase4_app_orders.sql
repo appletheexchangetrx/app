@@ -1,61 +1,9 @@
 -- Phase 4 checkout implementation.
--- Additive migration. Existing app_users, app_sessions, app_products and app_orders
--- are preserved; CREATE TABLE IF NOT EXISTS is only a local-stack bootstrap fallback.
+-- Production migration requires the existing TRX baseline tables. The matching local-only
+-- baseline fixture is injected by CI before db reset and is not a deployable migration.
+-- This migration never creates or redefines app_users, app_sessions, app_products or app_orders.
 
 create extension if not exists pgcrypto with schema extensions;
-
-create table if not exists public.app_users (
-  id uuid primary key default gen_random_uuid(),
-  phone text not null unique,
-  full_name text not null default '',
-  is_active boolean not null default true,
-  created_at timestamptz not null default now()
-);
-
-create table if not exists public.app_sessions (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references public.app_users(id) on delete cascade,
-  token_hash text not null unique,
-  expires_at timestamptz not null,
-  revoked_at timestamptz,
-  last_used_at timestamptz,
-  created_at timestamptz not null default now()
-);
-
-create table if not exists public.app_products (
-  id bigint primary key,
-  item_group_id text not null default '',
-  product_type text not null default '',
-  title text not null,
-  image_link text not null default '',
-  price numeric(12,2),
-  sale_price numeric(12,2),
-  sale_price_effective_date text,
-  currency varchar(3) default 'MYR',
-  availability text default 'in_stock',
-  created_at timestamptz default now()
-);
-
-create table if not exists public.app_orders (
-  id uuid primary key default gen_random_uuid(),
-  order_number text unique,
-  user_id uuid references public.app_users(id) on delete set null,
-  user_phone text,
-  items jsonb not null default '[]'::jsonb,
-  shipping_address jsonb not null default '{}'::jsonb,
-  payment jsonb not null default '{}'::jsonb,
-  tracking jsonb not null default '[]'::jsonb,
-  subtotal numeric(12,2),
-  discount numeric(12,2) not null default 0,
-  shipping_fee numeric(12,2) not null default 0,
-  total numeric(12,2),
-  currency varchar(3) not null default 'MYR',
-  status text not null default 'pending',
-  payment_status text not null default 'unpaid',
-  notes text,
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
-);
 
 alter table public.app_orders add column if not exists idempotency_key text;
 alter table public.app_orders add column if not exists idempotency_request_hash text;
