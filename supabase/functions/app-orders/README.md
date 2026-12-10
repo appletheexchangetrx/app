@@ -13,7 +13,7 @@ Requires the existing custom-session bearer token.
 
 ```json
 {
-  "idempotency_key": "123e4567-e89b-42d3-a456-426614174000",
+  "order_number": "TRX-PHASE7-UNIQUE-REQUEST-ID",
   "items": [
     { "product_id": 101, "quantity": 2 }
   ],
