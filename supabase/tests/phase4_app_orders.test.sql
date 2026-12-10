@@ -1,5 +1,5 @@
 begin;
-select plan(42);
+select plan(43);
 insert into public.app_users(id,phone,full_name,is_active)
 values ('10000000-0000-4000-8000-000000000001','+601100000001','Local Test User',true)
 on conflict (id) do nothing;
@@ -91,6 +91,12 @@ select throws_ok($$select public.app_create_order_phase4(
  '10000000-0000-4000-8000-000000000001',null,'{}'::jsonb,'bank_transfer','local-flat',null,null,
  'local-idempotency-null-items','dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd',
  '20000000-0000-4000-8000-000000000001')$$,'22023',null,'NULL items are rejected');
+select throws_ok($select public.app_create_order_phase4(
+ '10000000-0000-4000-8000-000000000001','{"not":"an array"}'::jsonb,'{}'::jsonb,
+ 'bank_transfer','local-flat',null,null,'local-idempotency-object-items',
+ 'abababababababababababababababababababababababababababababababab',
+ '20000000-0000-4000-8000-000000000001')$,
+ '22023',null,'object items are rejected with a validation error');
 select throws_ok($$select public.app_create_order_phase4(
  '10000000-0000-4000-8000-000000000001','[{"product_id":910001,"quantity":1}]'::jsonb,'{}'::jsonb,
  'bank_transfer','local-flat',null,null,'local-idempotency-bad-session',
