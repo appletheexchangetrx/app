@@ -56,3 +56,7 @@ Do not send or trust client-supplied prices, subtotal, discount, shipping fee, t
 - Existing `app-users` and `app_sessions` are not modified.
 - Before production approval, verify the frontend payment JSON contract and the exact sale-period format in product data.
 - CI uses an isolated Supabase Local Stack; no project reference or production secrets are configured.
+
+
+## Revision status
+See [PR #6 P1/P2 revision package](../docs/reviews/PR-6-P1-P2-REVISION-PACKAGE.md). Production-schema parity, HTTP integration and concurrency tests remain merge blockers.
