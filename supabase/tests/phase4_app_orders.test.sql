@@ -1,5 +1,5 @@
 begin;
-select plan(20);
+select plan(23);
 
 insert into public.app_users(id,phone,full_name,is_active)
 values ('10000000-0000-4000-8000-000000000001','+601100000001','Local Test User',true)
@@ -16,6 +16,21 @@ on conflict (code) do update set fee=excluded.fee,is_active=true;
 insert into public.app_discounts(code,discount_type,discount_value,minimum_subtotal,is_active,usage_count)
 values ('LOCAL10','percentage',10,0,true,0),('LOCALFIX','fixed',5,0,true,0)
 on conflict (code) do update set discount_type=excluded.discount_type,discount_value=excluded.discount_value,is_active=true,usage_count=0;
+
+insert into public.app_sessions(id,user_id,token_hash,expires_at,revoked_at)
+values
+ ('20000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','local-active-session-hash',now()+interval '1 hour',null),
+ ('20000000-0000-4000-8000-000000000002','10000000-0000-4000-8000-000000000001','local-expired-session-hash',now()-interval '1 hour',null),
+ ('20000000-0000-4000-8000-000000000003','10000000-0000-4000-8000-000000000001','local-revoked-session-hash',now()+interval '1 hour',now())
+on conflict (id) do nothing;
+
+select ok(exists(select 1 from public.app_sessions s join public.app_users u on u.id=s.user_id
+ where s.token_hash='local-active-session-hash' and s.revoked_at is null and s.expires_at>now() and u.is_active),
+ 'valid Custom Session belongs to active user');
+select ok(not exists(select 1 from public.app_sessions s where s.token_hash='local-expired-session-hash'
+ and s.revoked_at is null and s.expires_at>now()),'expired Custom Session is rejected');
+select ok(not exists(select 1 from public.app_sessions s where s.token_hash='local-revoked-session-hash'
+ and s.revoked_at is null and s.expires_at>now()),'revoked Custom Session is rejected');
 
 select is((select currency from public.app_products where id=910001),'MYR','product currency is MYR');
 select is((select fee from public.app_shipping_methods where code='local-flat'),10.00::numeric,'flat shipping fee configured');
