@@ -1,7 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
   OrderInputError,
-  validateIdempotencyKey,
   validateOrderItems,
   validateShippingAddress,
   type AppProduct,
@@ -103,10 +102,8 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Invalid JSON body" }, 400);
     }
 
-    let idempotencyKey: string;
     let shippingAddress;
     try {
-      idempotencyKey = validateIdempotencyKey((body as Record<string, unknown>).idempotency_key);
       shippingAddress = validateShippingAddress((body as Record<string, unknown>).shipping_address);
     } catch (error) {
       if (error instanceof OrderInputError) return reply({ error: error.message }, 400);
@@ -120,8 +117,11 @@ Deno.serve(async (req: Request) => {
 
     const requestedIds = rawItems.map((item) => {
       if (!item || typeof item !== "object" || Array.isArray(item)) return "";
-      const value = (item as Record<string, unknown>).product_id ??
-        (item as Record<string, unknown>).productId;
+      const record = item as Record<string, unknown>;
+      const nestedProduct = record.product && typeof record.product === "object"
+        ? record.product as Record<string, unknown>
+        : null;
+      const value = record.product_id ?? record.productId ?? record.id ?? nestedProduct?.id;
       if (typeof value === "number" && Number.isSafeInteger(value)) return String(value);
       if (typeof value === "string" && /^\d+$/.test(value.trim())) return value.trim();
       return "";
@@ -130,7 +130,10 @@ Deno.serve(async (req: Request) => {
       return reply({ error: "Each item requires a valid product_id" }, 400);
     }
 
-    const orderNumber = `TRX-${idempotencyKey.toUpperCase()}`;
+    const requestedOrderNumber = (body as Record<string, unknown>).order_number;
+    const orderNumber = typeof requestedOrderNumber === "string" && requestedOrderNumber.trim()
+      ? requestedOrderNumber.trim().slice(0, 80)
+      : `TRX-${crypto.randomUUID().toUpperCase()}`;
     const { data: existing, error: existingError } = await supabase.from("app_orders")
       .select("*").eq("order_number", orderNumber).maybeSingle();
     if (existingError) throw existingError;
