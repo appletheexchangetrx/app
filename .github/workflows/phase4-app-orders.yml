@@ -1,0 +1,99 @@
+name: Phase 4 - app-orders CI
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "supabase/**"
+      - "tests/phase4/**"
+      - ".github/workflows/phase4-app-orders.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: phase4-app-orders-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phase4-local:
+    name: Local Supabase and app-orders tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      # Intentionally local-only. No project ref, access token, or production secrets.
+      SUPABASE_LOCAL_ONLY: "true"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Phase 4 implementation inputs
+        id: preflight
+        shell: bash
+        run: |
+          set -euo pipefail
+          required=(
+            "supabase/functions/app-orders/index.ts"
+            "supabase/functions/app-orders/domain.ts"
+            "supabase/functions/tests/app-orders-domain-test.ts"
+          )
+          missing=0
+          for file in "${required[@]}"; do
+            if [[ ! -f "$file" ]]; then
+              echo "::warning::Waiting for Phase 4 implementation file: $file"
+              missing=1
+            fi
+          done
+          migration_count=$(find supabase/migrations -maxdepth 1 -type f -iname '*phase4*app_orders*.sql' 2>/dev/null | wc -l | tr -d ' ')
+          if [[ "$migration_count" -eq 0 ]]; then
+            echo "::warning::Waiting for the Phase 4 app_orders migration."
+            missing=1
+          fi
+          if [[ "$missing" -eq 1 ]]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            {
+              echo "## Phase 4 CI: waiting for implementation"
+              echo "The repository currently has CI scaffolding but does not yet contain all Phase 4 implementation inputs."
+              echo "No database was started and no remote Supabase project was contacted."
+            } >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Deno
+        if: steps.preflight.outputs.ready == 'true'
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+
+      - name: Set up Supabase CLI
+        if: steps.preflight.outputs.ready == 'true'
+        uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Initialize ephemeral local Supabase config
+        if: steps.preflight.outputs.ready == 'true'
+        run: supabase init
+
+      - name: Start local Supabase stack
+        if: steps.preflight.outputs.ready == 'true'
+        run: supabase start
+
+      - name: Apply migrations to local database
+        if: steps.preflight.outputs.ready == 'true'
+        run: supabase db reset
+
+      - name: Run Phase 4 database contract tests
+        if: steps.preflight.outputs.ready == 'true'
+        run: supabase test db
+
+      - name: Run app-orders domain tests
+        if: steps.preflight.outputs.ready == 'true'
+        run: deno test --allow-env --allow-net supabase/functions/tests/app-orders-domain-test.ts
+
+      - name: Stop local Supabase stack
+        if: always() && steps.preflight.outputs.ready == 'true'
+        run: supabase stop --no-backup
