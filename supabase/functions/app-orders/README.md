@@ -30,19 +30,24 @@ Requires the existing custom-session bearer token.
 }
 ```
 
-The client must send product IDs and quantities only. Product descriptions, prices,
-line totals, subtotal, discount, shipping fee, total, currency, status, and payment
-status are derived or fixed by the server. Sale pricing follows the catalog sale
-price when no effective-date range is supplied, or while the supplied range is active.
+The request shape remains compatible with the existing `app-orders` POST API.
+The client should provide product IDs and quantities. Existing cart item shapes are
+accepted through `product_id`, `productId`, `id`, or nested `product.id`.
+Product descriptions, prices, line totals, subtotal, discount, shipping fee, total,
+currency, status, and payment status are derived or fixed by the server.
+
+The existing optional `order_number` field is used as the idempotency key when supplied.
+A request without it receives a server-generated unique order number. Reusing the same
+order number from the same user returns the original order; using it from another user
+returns HTTP 409. This uses the existing unique column and requires no schema migration.
+
+Sale pricing follows the catalog sale price when no effective-date range is supplied,
+or while the supplied range is active.
 
 The existing schema has no inventory quantity field and no trusted shipping-rate or
 discount rules. This implementation therefore checks `availability = in_stock`,
 sets shipping fee and discount to zero, and does not claim to reserve stock or charge
 payment. Those policies need separate product/business requirements.
-
-The UUID idempotency key maps to the existing unique `app_orders.order_number`
-column (`TRX-<UUID>`), avoiding a schema migration. Reusing the key from the same
-user returns the original order; using it from another user returns HTTP 409.
 
 ### Read orders
 
