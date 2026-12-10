@@ -116,8 +116,10 @@ begin
    return jsonb_build_object('order',to_jsonb(v_existing)-'idempotency_key'-'idempotency_request_hash','replayed',true);
  end if;
 
- if p_items is null or jsonb_typeof(p_items)<>'array'
-    or jsonb_array_length(p_items) not between 1 and 100 then
+ if p_items is null or jsonb_typeof(p_items)<>'array' then
+   raise exception using errcode='22023', message='invalid_items';
+ end if;
+ if jsonb_array_length(p_items) not between 1 and 100 then
    raise exception using errcode='22023', message='invalid_items';
  end if;
 
