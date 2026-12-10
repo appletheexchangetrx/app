@@ -1,0 +1,5 @@
+# Supabase project configuration
+project_id = "axednjikcambzbkxyqpp"
+
+[functions.app-get-products]
+verify_jwt = false
