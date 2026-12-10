@@ -1,5 +1,5 @@
 begin;
-select plan(41);
+select plan(42);
 insert into public.app_users(id,phone,full_name,is_active)
 values ('10000000-0000-4000-8000-000000000001','+601100000001','Local Test User',true)
 on conflict (id) do nothing;
@@ -96,5 +96,11 @@ select throws_ok($$select public.app_create_order_phase4(
  'bank_transfer','local-flat',null,null,'local-idempotency-bad-session',
  'eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee',
  '20000000-0000-4000-8000-000000000003')$$,'42501',null,'revoked Custom Session is rejected by RPC');
+select throws_ok($select public.app_create_order_phase4(
+ '10000000-0000-4000-8000-000000000001','[{"product_id":910001,"quantity":1}]'::jsonb,'{}'::jsonb,
+ 'bank_transfer','local-flat',null,null,'local-idempotency-expired-session',
+ 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff',
+ '20000000-0000-4000-8000-000000000002')$,
+ '42501',null,'expired Custom Session is rejected by RPC');
 select * from finish();
 rollback;
