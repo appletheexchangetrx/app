@@ -73,7 +73,7 @@ jobs:
           set -euo pipefail
           eval "$(supabase status -o env)"
           cat > supabase/.env.test <<EOF
-          SUPABASE_URL=$API_URL
+          SUPABASE_URL=http://kong:8000
           SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY
           SUPABASE_ANON_KEY=$ANON_KEY
           EOF
