@@ -102,7 +102,10 @@ Deno.serve(async (req: Request) => {
     if (error) {
       const message = error.message ?? "";
       if (message.includes("idempotency_conflict")) return respond({ error: "idempotency_conflict" }, 409);
-      if (["invalid_", "unavailable", "user_inactive", "session_invalid"].some((part) => message.includes(part))) {
+      if (message.includes("session_invalid") || message.includes("user_inactive_or_missing")) {
+        return respond({ error: "unauthorized" }, 401);
+      }
+      if (["invalid_", "unavailable"].some((part) => message.includes(part))) {
         return respond({ error: message.split(":")[0] }, 400);
       }
       console.error("app-orders: checkout RPC failed", error);
