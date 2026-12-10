@@ -77,7 +77,7 @@ select 'sale', public.app_create_order_phase4(
  'bank_transfer','local-flat','LOCALFIX',null,'local-idempotency-002','hash-sale-002'
 );
 select is((select (result->'order'->>'subtotal')::numeric from phase4_checkout_result where label='sale'),80.00::numeric,'sale price applies inside valid period');
-select is((select (result->'order'->>'discount')::numeric from phase4_checkout_result order by (result->'order'->>'created_at') desc limit 1),5.00::numeric,'fixed discount is calculated');
+select is((select (result->'order'->>'discount')::numeric from phase4_checkout_result where label='sale'),5.00::numeric,'fixed discount is calculated');
 select is((select usage_count from public.app_discounts where code='LOCALFIX'),1,'fixed coupon usage is counted');
 
 select * from finish();
